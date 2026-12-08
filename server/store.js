@@ -87,10 +87,23 @@ class PgStore {
   }
 }
 
+// Finds the Postgres URL. Vercel's Neon/Postgres integrations may add a custom prefix (e.g. STORAGE_DATABASE_URL).
+export function databaseUrl() {
+  const env = process.env;
+  if (env.DATABASE_URL) return env.DATABASE_URL;
+  if (env.POSTGRES_URL) return env.POSTGRES_URL;
+  const key = Object.keys(env).find((k) => /(_DATABASE_URL|_POSTGRES_URL)$/.test(k) && /^postgres/.test(env[k]));
+  return key ? env[key] : null;
+}
+
+class MissingDb {
+  async init() { throw Object.assign(new Error('No database is connected. In Vercel: Storage → Create Database → Neon, connect it, then redeploy.'), { status: 503 }); }
+}
+
 export function createStore() {
-  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  const url = databaseUrl();
   if (url) return new PgStore(url);
-  if (process.env.VERCEL) throw new Error('DATABASE_URL (or POSTGRES_URL) must be set on Vercel');
+  if (process.env.VERCEL) return new MissingDb();
   console.warn('DATABASE_URL not set: using local file store (./data/trips.json)');
   return new FileStore(path.resolve('data/trips.json'));
 }

@@ -17,11 +17,6 @@ export default function Home() {
     setErr(''); setBusy(kind);
     try { await fn(); } catch (e) { setErr(e.message); } finally { setBusy(''); }
   };
-  const demo = () => go('demo', async () => {
-    const r = await api('/demo', { method: 'POST', body: { tz: tz() } });
-    saveSession(r.tripId, { token: r.token, memberId: r.memberId, name: 'Rajasthan Trip (demo)' });
-    nav(`/t/${r.tripId}`);
-  });
   const create = (e) => { e.preventDefault(); go('create', async () => {
     const r = await api('/trips', { method: 'POST', body: { ...f, tz: tz() } });
     saveSession(r.tripId, { token: r.token, memberId: r.memberId, name: f.name });
@@ -36,8 +31,7 @@ export default function Home() {
         <h1>Plan the route together.<br /><span>Split the costs fairly.</span></h1>
         <p>Multi-stop trips, friends who join late or leave early, and a settle-up plan with the fewest payments.</p>
         <div className="hero-actions">
-          <button className="btn primary lg" onClick={demo} disabled={!!busy}>{busy === 'demo' ? 'Loading demo…' : '✨ Try the demo trip'}</button>
-          <a className="btn ghost lg light" href="#create">Create a trip</a>
+          <a className="btn primary lg" href="#create">Start a trip</a>
         </div>
         <div className="hero-strip">
           <span>🚆 Delhi</span><i /><span>🚕 Jaipur</span><i /><span>🚕 Ajmer</span><i /><span>🚌 Pushkar</span><i /><span>🏁 Udaipur</span>

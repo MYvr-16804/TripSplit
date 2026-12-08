@@ -5,7 +5,6 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createStore } from './store.js';
 import { CATEGORIES, MODES, validateExpense, analyze } from './logic.js';
-import { buildDemoTrip } from './demo.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -13,7 +12,10 @@ app.use(express.json({ limit: '200kb' }));
 const store = createStore();
 let initPromise;
 const ready = () => (initPromise ||= store.init().catch((e) => { initPromise = null; throw e; }));
-app.use('/api', (req, res, next) => ready().then(() => next(), (e) => { console.error(e); res.status(503).json({ error: 'Database is unavailable. Please try again in a moment.' }); }));
+app.use('/api', (req, res, next) => ready().then(() => next(), (e) => {
+  console.error('Storage init failed:', e.message);
+  res.status(503).json({ error: e.status === 503 ? e.message : `Could not reach the database (${e.code || e.message}). Check DATABASE_URL and redeploy.` });
+}));
 
 // ---------- helpers ----------
 const uid = (n = 10) => crypto.randomBytes(n).toString('base64url').slice(0, n);
@@ -151,13 +153,6 @@ app.post('/api/trips', wrap(async (req, res) => {
   log(trip, member, `created the trip`);
   await store.create(trip);
   res.json({ tripId: trip.id, memberId: member.id, token });
-}));
-
-app.post('/api/demo', wrap(async (req, res) => {
-  const tz = typeof req.body?.tz === 'string' ? req.body.tz : 'Asia/Kolkata';
-  const { trip, token, memberId } = buildDemoTrip({ uid, code6, hash, today: wallNow(tz).slice(0, 10), tz });
-  await store.create(trip);
-  res.json({ tripId: trip.id, memberId, token });
 }));
 
 app.get('/api/join/:code', wrap(async (req, res) => {
