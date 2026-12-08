@@ -101,7 +101,7 @@ export function databaseUrl() {
 
 class MissingDb {
   async init() {
-    const hints = Object.keys(process.env).filter((k) => /DATABASE|POSTGRES|PG|NEON/i.test(k));
+    const hints = Object.keys(process.env).filter((k) => /DATABASE|POSTGRES|^PG|NEON/i.test(k));
     throw Object.assign(new Error(`No database is connected. In Vercel: Storage → Create Database → Neon, connect it to THIS project (all environments), then redeploy. Database-like variables seen: ${hints.join(', ') || 'none'}`), { status: 503 });
   }
 }
