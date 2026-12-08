@@ -1,0 +1,94 @@
+// Persistence. Uses PostgreSQL when DATABASE_URL is set, else a local JSON file (dev only).
+// Every write goes through `update(id, fn)`, which applies a mutation to the latest copy
+// of the trip atomically (row lock in Postgres, a per-trip queue for the file store),
+// so two people editing at the same time never overwrite each other's changes.
+import fs from 'node:fs';
+import path from 'node:path';
+import pg from 'pg';
+
+class FileStore {
+  constructor(file) {
+    this.file = file;
+    this.data = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+    this.queues = new Map();
+  }
+  async init() {}
+  async get(id) { return this.data[id] ? structuredClone(this.data[id]) : null; }
+  async getByCode(code) {
+    const t = Object.values(this.data).find((x) => x.code === code);
+    return t ? structuredClone(t) : null;
+  }
+  async create(trip) { this.data[trip.id] = trip; this.flush(); return trip; }
+  async update(id, fn) {
+    const prev = this.queues.get(id) || Promise.resolve();
+    const run = prev.catch(() => {}).then(async () => {
+      const cur = this.data[id];
+      if (!cur) throw Object.assign(new Error('Trip not found'), { status: 404 });
+      const next = structuredClone(cur);
+      const result = await fn(next);
+      next.version = (next.version || 0) + 1;
+      next.updatedAt = new Date().toISOString();
+      this.data[id] = next;
+      this.flush();
+      return { trip: next, result };
+    });
+    this.queues.set(id, run);
+    return run;
+  }
+  flush() {
+    fs.mkdirSync(path.dirname(this.file), { recursive: true });
+    fs.writeFileSync(this.file, JSON.stringify(this.data));
+  }
+}
+
+class PgStore {
+  constructor(url) {
+    this.pool = new pg.Pool({
+      connectionString: url,
+      ssl: process.env.PGSSL === 'true' ? { rejectUnauthorized: false } : false,
+      max: 5,
+    });
+  }
+  async init() {
+    await this.pool.query(`CREATE TABLE IF NOT EXISTS trips (
+      id TEXT PRIMARY KEY, code TEXT UNIQUE NOT NULL, doc JSONB NOT NULL, updated_at TIMESTAMPTZ DEFAULT now())`);
+  }
+  async get(id) {
+    const r = await this.pool.query('SELECT doc FROM trips WHERE id=$1', [id]);
+    return r.rows[0]?.doc || null;
+  }
+  async getByCode(code) {
+    const r = await this.pool.query('SELECT doc FROM trips WHERE code=$1', [code]);
+    return r.rows[0]?.doc || null;
+  }
+  async create(trip) {
+    await this.pool.query('INSERT INTO trips (id, code, doc) VALUES ($1,$2,$3)', [trip.id, trip.code, trip]);
+    return trip;
+  }
+  async update(id, fn) {
+    const c = await this.pool.connect();
+    try {
+      await c.query('BEGIN');
+      const r = await c.query('SELECT doc FROM trips WHERE id=$1 FOR UPDATE', [id]);
+      if (!r.rows[0]) throw Object.assign(new Error('Trip not found'), { status: 404 });
+      const next = r.rows[0].doc;
+      const result = await fn(next);
+      next.version = (next.version || 0) + 1;
+      next.updatedAt = new Date().toISOString();
+      await c.query('UPDATE trips SET doc=$2, updated_at=now() WHERE id=$1', [id, next]);
+      await c.query('COMMIT');
+      return { trip: next, result };
+    } catch (e) {
+      await c.query('ROLLBACK').catch(() => {});
+      throw e;
+    } finally {
+      c.release();
+    }
+  }
+}
+
+export function createStore() {
+  if (process.env.DATABASE_URL) return new PgStore(process.env.DATABASE_URL);
+  console.warn('DATABASE_URL not set: using local file store (./data/trips.json)');
+  return new FileStore(path.resolve('data/trips.json'));
+}
