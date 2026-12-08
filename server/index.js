@@ -11,6 +11,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 app.use(express.json({ limit: '200kb' }));
 const store = createStore();
+let initPromise;
+const ready = () => (initPromise ||= store.init().catch((e) => { initPromise = null; throw e; }));
+app.use('/api', (req, res, next) => ready().then(() => next(), (e) => { console.error(e); res.status(503).json({ error: 'Database is unavailable. Please try again in a moment.' }); }));
 
 // ---------- helpers ----------
 const uid = (n = 10) => crypto.randomBytes(n).toString('base64url').slice(0, n);
@@ -198,6 +201,8 @@ app.get('/api/trips/:id', wrap(async (req, res) => {
 }));
 
 app.get('/api/trips/:id/events', wrap(async (req, res) => {
+  // Serverless platforms (Vercel) can't hold a shared connection pool for SSE: tell the client to poll instead.
+  if (process.env.VERCEL) return res.status(204).end();
   const { trip } = await auth(req);
   res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
   res.flushHeaders();
@@ -356,8 +361,13 @@ if (fs.existsSync(dist)) {
   app.get(/^\/(?!api).*/, (req, res) => res.sendFile(path.join(dist, 'index.html')));
 }
 
-const port = process.env.PORT || 3001;
-store.init().then(() => app.listen(port, () => console.log(`TripSplit listening on :${port}`))).catch((e) => {
-  console.error('Failed to start', e);
-  process.exit(1);
-});
+export default app;
+
+// Local / long-running server (Render, Railway, `npm start`). On Vercel the app is imported by api/index.js instead.
+if (!process.env.VERCEL) {
+  const port = process.env.PORT || 3001;
+  ready().then(() => app.listen(port, () => console.log(`TripSplit listening on :${port}`))).catch((e) => {
+    console.error('Failed to start', e);
+    process.exit(1);
+  });
+}

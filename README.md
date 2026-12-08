@@ -65,7 +65,7 @@ All money logic lives in [`server/logic.js`](server/logic.js), is **deterministi
 **Concurrency (no data loss).** Every change is sent as a small *operation* (e.g. `addStop after X`, `moveStop id → index`, `setLegMode(from,to)`, `addExpense`), never as a whole-document overwrite. The server applies each operation to the **latest** copy of the trip inside a Postgres transaction with `SELECT … FOR UPDATE`, so two people editing at the same time both get their changes, and route order stays consistent for everyone.
 
 ## Extra features
-1. **Real-time sync** (Server-Sent Events) with live indicator and polling fallback.
+1. **Real-time sync**: Server-Sent Events push on a long-running server, 4-second polling on Vercel, plus refresh-on-focus.
 2. **Interactive route map** (Leaflet + OpenStreetMap), numbered pins, and a different line style per travel mode. Places are geocoded with OSM Nominatim (no API key); if it fails, the app keeps working.
 3. **Google Maps directions** link for every leg with the chosen travel mode.
 4. **Balances time-travel**: see who owed whom at the end of any day.
@@ -84,7 +84,7 @@ All money logic lives in [`server/logic.js`](server/logic.js), is **deterministi
 - **Frontend:** React 18, React Router, Vite, Recharts, Leaflet. Hand-written CSS design system (Inter, teal palette).
 - **Backend:** Node.js + Express, Server-Sent Events.
 - **Database:** PostgreSQL (`pg`). Falls back to a local JSON file when `DATABASE_URL` is not set (development only).
-- **Deployment:** Render (blueprint in [`render.yaml`](render.yaml): web service + free Postgres).
+- **Deployment:** Vercel (static frontend + Express API as a serverless function, see [`vercel.json`](vercel.json)) with a free Neon Postgres database. A Render blueprint ([`render.yaml`](render.yaml)) is included as an alternative.
 
 ## Setup
 
@@ -99,15 +99,22 @@ npm test               # unit tests for split, balance and settlement logic
 
 Production: `npm run build && npm start` (serves the built frontend and API on `$PORT`).
 
-### Deploy on Render
-Click **New → Blueprint** in Render and select this repository. `render.yaml` creates the web service and a free Postgres database and wires `DATABASE_URL` automatically.
+### Deploy on Vercel
+1. Import this repository in Vercel (framework preset: **Other**; build and output settings come from `vercel.json`).
+2. In the project, open **Storage → Create Database → Neon (Postgres)** and connect it. This sets `DATABASE_URL` / `POSTGRES_URL` automatically. (Or paste any Postgres URL into `DATABASE_URL`.)
+3. Redeploy. The table is created automatically on first request.
+
+On Vercel, real-time updates use 4-second polling (serverless functions can't hold Server-Sent Event connections); on a long-running server (`npm start`, Render) SSE push is used.
+
+### Deploy on Render (alternative)
+**New → Blueprint** → select this repository. `render.yaml` creates the web service and a free Postgres database.
 
 ## Environment variables
 See [`.env.example`](.env.example). No API keys are needed.
 
 | Variable | Required | Description |
 |---|---|---|
-| `DATABASE_URL` | In production | PostgreSQL connection string |
+| `DATABASE_URL` (or `POSTGRES_URL`) | In production | PostgreSQL connection string (set automatically by Vercel's Neon integration) |
 | `PGSSL` | No | `true` if your Postgres needs SSL (Neon, Supabase, external URLs) |
 | `PORT` | No | Server port (default 3001; set by the host) |
 

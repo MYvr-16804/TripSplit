@@ -40,12 +40,12 @@ export default function Trip() {
     if (!tokenFor(id)) { setErr('You are not a member of this trip on this device. Ask for the invite link.'); return; }
     load();
     let es, poll;
-    const startPoll = () => { clearInterval(poll); poll = setInterval(load, 8000); };
+    const startPoll = () => { clearInterval(poll); poll = setInterval(() => { if (!document.hidden) load(); }, 4000); };
     try {
       es = new EventSource(`/api/trips/${id}/events?token=${encodeURIComponent(tokenFor(id))}`);
       es.onopen = () => { setLive(true); clearInterval(poll); };
       es.onmessage = (m) => { const { version } = JSON.parse(m.data); if (version !== versionRef.current) load(); };
-      es.onerror = () => { setLive(false); startPoll(); };
+      es.onerror = () => { setLive(false); es.close(); startPoll(); };
     } catch { startPoll(); }
     const onFocus = () => load();
     window.addEventListener('focus', onFocus);

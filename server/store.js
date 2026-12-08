@@ -45,8 +45,8 @@ class PgStore {
   constructor(url) {
     this.pool = new pg.Pool({
       connectionString: url,
-      ssl: process.env.PGSSL === 'true' ? { rejectUnauthorized: false } : false,
-      max: 5,
+      ssl: process.env.PGSSL === 'true' || /sslmode=require|neon\.tech|supabase|vercel-storage/.test(url) ? { rejectUnauthorized: false } : false,
+      max: process.env.VERCEL ? 1 : 5,
     });
   }
   async init() {
@@ -88,7 +88,9 @@ class PgStore {
 }
 
 export function createStore() {
-  if (process.env.DATABASE_URL) return new PgStore(process.env.DATABASE_URL);
+  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (url) return new PgStore(url);
+  if (process.env.VERCEL) throw new Error('DATABASE_URL (or POSTGRES_URL) must be set on Vercel');
   console.warn('DATABASE_URL not set: using local file store (./data/trips.json)');
   return new FileStore(path.resolve('data/trips.json'));
 }
