@@ -36,19 +36,19 @@ export default function Join() {
         {err && !info && (<><div className="alert error">{err}</div><Link to="/" className="btn">Go home</Link></>)}
         {info && (
           <>
-            <p className="muted small">You're invited to</p>
+            <p className="muted small">There's a seat saved for you on</p>
             <h1>{info.name}</h1>
             <p className="route-line">{info.route.join(' → ')}</p>
             <p className="muted small">{fmtWall(info.startDate, false)} to {fmtWall(info.endDate, false)} · {info.members.length} people</p>
             {err && <div className="alert error">{err}</div>}
             <form className="form" onSubmit={(e) => { e.preventDefault(); join({ name }); }}>
               <label>Your name<input autoFocus required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Neha" maxLength={40} /></label>
-              <button className="btn primary lg block" disabled={busy}>{busy ? 'Joining…' : 'Join trip'}</button>
-              <p className="muted small">Your join time is recorded, so you won't be charged for expenses from before you joined.</p>
+              <button className="btn primary lg block" disabled={busy}>{busy ? 'Hopping in…' : 'Hop in'}</button>
+              <p className="muted small">We note the time you join, so bills from before you arrived won't land on you.</p>
             </form>
             {unclaimed.length > 0 && (
               <div className="claim">
-                <p className="small"><b>Already on the list?</b> Pick your name to continue on this device:</p>
+                <p className="small"><b>Someone already added you?</b> Tap your name:</p>
                 <div className="chips">
                   {unclaimed.map((m) => <button key={m.id} className="chip" disabled={busy} onClick={() => join({ claimId: m.id })}>I'm {m.name}</button>)}
                 </div>

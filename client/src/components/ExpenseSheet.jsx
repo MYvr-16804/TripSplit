@@ -3,13 +3,13 @@ import { Sheet, Avatar } from './ui.jsx';
 import { CATEGORY_META, money, toMinor } from '../util.js';
 import { isActiveAt, equalSplit } from '../../../server/logic.js';
 
-export default function ExpenseSheet({ trip, me, isAdmin, op, expense, onClose }) {
+export default function ExpenseSheet({ trip, me, isAdmin, op, expense, payer, onClose }) {
   const editing = !!expense;
   const [title, setTitle] = useState(expense?.title || '');
   const [amount, setAmount] = useState(expense ? String(expense.amount / 100) : '');
   const [category, setCategory] = useState(expense?.category || 'food');
   const [at, setAt] = useState(expense?.at || trip.now);
-  const [paidBy, setPaidBy] = useState(expense?.paidBy || me.id);
+  const [paidBy, setPaidBy] = useState(expense?.paidBy || payer?.id || me.id);
   const [touched, setTouched] = useState(editing);
   const [picked, setPicked] = useState(expense?.participants || null);
   const [splitType, setSplitType] = useState(expense?.splitType || 'equal');
@@ -74,7 +74,7 @@ export default function ExpenseSheet({ trip, me, isAdmin, op, expense, onClose }
   };
 
   return (
-    <Sheet title={editing ? 'Edit expense' : 'Add expense'} onClose={onClose}
+    <Sheet title={editing ? 'Edit expense' : payer ? `${payer.id === me.id ? 'You' : payer.name} paid for…` : 'Add expense'} onClose={onClose}
       footer={<>
         {editing && <button type="button" className="btn danger" onClick={del} disabled={busy}>{armed ? 'Tap again to delete' : 'Delete'}</button>}
         <button form="expense-form" className="btn primary grow" disabled={busy}>{busy ? 'Saving…' : editing ? 'Save changes' : 'Add expense'}</button>
@@ -84,7 +84,7 @@ export default function ExpenseSheet({ trip, me, isAdmin, op, expense, onClose }
           <span>{trip.currency}</span>
           <input inputMode="decimal" autoFocus={!editing} placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ''))} aria-label="Amount" />
         </div>
-        <input placeholder="What was it for? (e.g. Dinner)" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} aria-label="Title" />
+        <input placeholder="What was it? Dinner, fuel, tickets…" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} aria-label="Title" />
         <div className="chips">
           {Object.entries(CATEGORY_META).map(([k, c]) => (
             <button type="button" key={k} className={`chip ${category === k ? 'on' : ''}`} onClick={() => setCategory(k)}>{c.icon} {c.label}</button>

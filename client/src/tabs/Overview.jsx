@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { Avatar, Empty } from '../components/ui.jsx';
 import { money, fmtWall, dayNumber, timeAgo, CATEGORY_META, MODE_META } from '../util.js';
 import { computeBalances } from '../../../server/logic.js';
+import CarScene from '../components/CarScene.jsx';
+import RouteBoard from '../components/RouteBoard.jsx';
 
 export default function Overview({ trip, me, openExpense, openInvite }) {
   const { analysis } = trip;
@@ -27,38 +29,28 @@ export default function Overview({ trip, me, openExpense, openInvite }) {
       {trip.status === 'closed' && (
         <Link to="insights" className="banner">🎉 Trip closed. See the final report and settlement →</Link>
       )}
-      <section className="hero-card">
-        <div className="hc-top">
-          <div>
-            <div className="hc-label">Total trip spend</div>
-            <div className="hc-amount">{money(analysis.total, trip.currency, { round: true })}</div>
+      <section className="drive">
+        <CarScene trip={trip} me={me} balances={analysis.balances} onPick={(m) => trip.status === 'open' && !m.leftAt ? openExpense(null, m) : null} onInvite={openInvite} />
+        <div className="drive-stats">
+          <div className="ds"><small>Spent so far</small><b>{money(analysis.total, trip.currency, { round: true })}</b>
+            {trip.budget ? <div className="bar"><i style={{ width: `${Math.min(100, (analysis.total / trip.budget) * 100)}%`, background: analysis.total > trip.budget ? '#f87171' : undefined }} /></div> : null}
+            {trip.budget ? <small>of {money(trip.budget, trip.currency, { round: true })} budget</small> : null}
           </div>
-          <div className="hc-me">
-            <div className="hc-label">Your balance</div>
-            <div className={`hc-net ${mine.net >= 0 ? 'pos' : 'neg'}`}>{mine.net === 0 ? 'Settled' : `${mine.net > 0 ? 'Owed ' : 'You owe '}${money(Math.abs(mine.net), trip.currency)}`}</div>
-            <div className="hc-small">Your share so far: {money(myShare, trip.currency)}</div>
+          <div className="ds"><small>Your spot</small>
+            <b className={mine.net > 0 ? 'pos' : mine.net < 0 ? 'neg' : ''}>{mine.net === 0 ? 'All square' : `${mine.net > 0 ? 'Get back ' : 'You owe '}${money(Math.abs(mine.net), trip.currency)}`}</b>
+            <small>your share {money(myShare, trip.currency)}</small>
+          </div>
+          <div className="ds"><small>{nextStop ? 'Next stop' : 'Heading to'}</small><b>{(nextStop || trip.stops[trip.stops.length - 1]).name}</b>
+            <small>{nextStop ? fmtWall(nextStop.arrival) : `${trip.stops.length - 2} stop${trip.stops.length === 3 ? '' : 's'} on the way`}</small>
           </div>
         </div>
-        {trip.budget ? (
-          <div className="budget">
-            <div className="row between small"><span>Budget</span><span>{money(analysis.total, trip.currency, { round: true })} of {money(trip.budget, trip.currency, { round: true })}</span></div>
-            <div className="bar"><i style={{ width: `${Math.min(100, (analysis.total / trip.budget) * 100)}%`, background: analysis.total > trip.budget ? '#f87171' : undefined }} /></div>
-          </div>
-        ) : null}
-        <div className="route-mini">
-          {trip.stops.map((s, i) => (
-            <span key={s.id} className="rm">
-              {i > 0 && <em>{MODE_META[trip.legs[`${trip.stops[i - 1].id}>${s.id}`] || 'car'].icon}</em>}
-              <b>{s.name}</b>
-            </span>
-          ))}
-        </div>
-        {nextStop && <div className="hc-small">Next stop: <b>{nextStop.name}</b> · arriving {fmtWall(nextStop.arrival)}</div>}
       </section>
+
+      <RouteBoard trip={trip} />
 
       <section className="card">
         <div className="row between">
-          <h2>Live balances</h2>
+          <h2>Who's up, who's down</h2>
           <select className="compact" value={asOfDay || ''} onChange={(e) => setAsOfDay(e.target.value || null)} aria-label="Balances as of">
             <option value="">Right now</option>
             {days.map((d, i) => <option key={d} value={d}>End of Day {i + 1} ({fmtWall(d, false)})</option>)}
@@ -80,13 +72,13 @@ export default function Overview({ trip, me, openExpense, openInvite }) {
             );
           })}
         </div>
-        <p className="muted small">Green is owed money, red owes money. <Link to="insights">See how to settle →</Link></p>
+        <p className="muted small">Green gets money back, red owes the group. <Link to="insights">Settle up →</Link></p>
       </section>
 
       <section className="card">
         <div className="row between"><h2>Recent expenses</h2><Link to="expenses" className="small">All →</Link></div>
         {recent.length === 0 ? (
-          <Empty icon="🧾" title="No expenses yet">Tap <b>＋ Expense</b> to add the first one. It takes a few seconds.</Empty>
+          <Empty icon="🧾" title="Nothing spent yet">Tap someone in the car, or the ＋ button, to log the first bill.</Empty>
         ) : (
           <div className="list">
             {recent.map((e) => (
@@ -102,14 +94,14 @@ export default function Overview({ trip, me, openExpense, openInvite }) {
 
       {trip.members.length < 2 && (
         <section className="card cta">
-          <b>Bring your group in</b>
-          <p className="muted">Share the invite link so everyone can see the route and add expenses.</p>
+          <b>The car's a bit empty</b>
+          <p className="muted">Send the link to your group. Everyone who joins gets a seat.</p>
           <button className="btn primary" onClick={openInvite}>Invite people</button>
         </section>
       )}
 
       <section className="card">
-        <h2>Activity</h2>
+        <h2>Trip log</h2>
         <div className="activity">
           {(trip.activity || []).slice(0, 12).map((a, i) => (
             <div key={i} className="act"><b>{a.by}</b> {a.text}<small>{timeAgo(a.at)}</small></div>

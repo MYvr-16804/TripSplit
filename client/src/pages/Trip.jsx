@@ -78,7 +78,7 @@ export default function Trip() {
   if (!trip) return <LoadingTrip />;
 
   const me = trip.members.find((m) => m.id === trip.me);
-  const ctx = { trip, me, isAdmin: me?.role === 'admin', op, notify, openExpense: (expense) => setSheet({ type: 'expense', expense }), openInvite: () => setSheet({ type: 'invite' }) };
+  const ctx = { trip, me, isAdmin: me?.role === 'admin', op, notify, openExpense: (expense, payer) => setSheet({ type: 'expense', expense, payer }), openInvite: () => setSheet({ type: 'invite' }) };
   const tabs = [['', '🏠', 'Home'], ['route', '🗺️', 'Route'], ['expenses', '🧾', 'Expenses'], ['people', '👥', 'People'], ['insights', '📊', 'Settle']];
 
   return (
@@ -113,7 +113,7 @@ export default function Trip() {
         {tabs.map(([p, i, l]) => <NavLink key={p} end to={`/t/${id}/${p}`} className="bn"><span>{i}</span>{l}</NavLink>)}
       </nav>
 
-      {sheet?.type === 'expense' && <ExpenseSheet {...ctx} expense={sheet.expense} onClose={() => setSheet(null)} />}
+      {sheet?.type === 'expense' && <ExpenseSheet {...ctx} expense={sheet.expense} payer={sheet.payer} onClose={() => setSheet(null)} />}
       {sheet?.type === 'invite' && <InviteSheet trip={trip} onClose={() => setSheet(null)} notify={notify} />}
       {toast && <div key={toast.k} className={`toast ${toast.kind}`}>{toast.msg}</div>}
     </div>
@@ -124,7 +124,7 @@ function LoadingTrip() {
   return (
     <div className="trip">
       <header className="topbar"><div className="topbar-inner"><div className="skeleton line" style={{ width: 200 }} /></div></header>
-      <main className="container"><div className="skeleton tall" /><div className="skeleton tall" /><p className="muted center">Loading trip… (the free server may take ~30s to wake up)</p></main>
+      <main className="container"><div className="skeleton tall" /><div className="skeleton tall" /><p className="muted center">Loading trip… </p></main>
     </div>
   );
 }

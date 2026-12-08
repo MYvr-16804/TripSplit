@@ -18,7 +18,7 @@ export default function Home() {
     try { await fn(); } catch (e) { setErr(e.message); } finally { setBusy(''); }
   };
   const create = (e) => { e.preventDefault(); go('create', async () => {
-    const r = await api('/trips', { method: 'POST', body: { ...f, tz: tz() } });
+    const r = await api('/trips', { method: 'POST', body: { ...f, budget: f.budget ? Number(f.budget) * 100 : undefined, tz: tz() } });
     saveSession(r.tripId, { token: r.token, memberId: r.memberId, name: f.name });
     nav(`/t/${r.tripId}`);
   }); };
@@ -28,13 +28,13 @@ export default function Home() {
     <div className="home">
       <header className="hero">
         <div className="brand"><span className="logo">🧭</span> TripSplit</div>
-        <h1>Plan the route together.<br /><span>Split the costs fairly.</span></h1>
-        <p>Multi-stop trips, friends who join late or leave early, and a settle-up plan with the fewest payments.</p>
+        <h1>Everyone in the car.<br /><span>Nobody doing maths at the end.</span></h1>
+        <p>Map out the stops, pile your friends in, and log who paid for what along the way. When you're home, you get one short list of who sends money to whom.</p>
         <div className="hero-actions">
           <a className="btn primary lg" href="#create">Start a trip</a>
         </div>
         <div className="hero-strip">
-          <span>🚆 Delhi</span><i /><span>🚕 Jaipur</span><i /><span>🚕 Ajmer</span><i /><span>🚌 Pushkar</span><i /><span>🏁 Udaipur</span>
+          <span>🚩 Start</span><i /><span>🚆 by train</span><i /><span>📍 a stop or three</span><i /><span>🚕 by cab</span><i /><span>🏁 Destination</span>
         </div>
       </header>
 
@@ -43,7 +43,7 @@ export default function Home() {
 
         {my.length > 0 && (
           <section className="card">
-            <h2>Your trips</h2>
+            <h2>Pick up where you left off</h2>
             <div className="list">
               {my.map(([id, s]) => (
                 <Link key={id} to={`/t/${id}`} className="list-row link">
@@ -55,42 +55,45 @@ export default function Home() {
         )}
 
         <section className="card">
-          <h2>Join a trip</h2>
+          <h2>Got a code from a friend?</h2>
           <form className="row" onSubmit={(e) => { e.preventDefault(); if (code.trim()) nav(`/join/${code.trim().toUpperCase()}`); }}>
-            <input placeholder="Enter 6-letter join code" value={code} onChange={(e) => setCode(e.target.value)} maxLength={6} style={{ textTransform: 'uppercase' }} />
+            <input placeholder="6-letter code, e.g. K7PQ2M" value={code} onChange={(e) => setCode(e.target.value)} maxLength={6} style={{ textTransform: 'uppercase' }} />
             <button className="btn primary" disabled={!code.trim()}>Join</button>
           </form>
         </section>
 
         <section className="card" id="create">
-          <h2>Create a new trip</h2>
+          <h2>Start a trip</h2>
           <form className="form" onSubmit={create}>
-            <label>Trip name<input required value={f.name} onChange={set('name')} placeholder="Goa with the gang" maxLength={80} /></label>
-            <label>Your name<input required value={f.yourName} onChange={set('yourName')} placeholder="Aman" maxLength={40} /></label>
+            <label>Trip name<input required value={f.name} onChange={set('name')} placeholder="e.g. Monsoon Konkan run" maxLength={80} /></label>
+            <label>Your name<input required value={f.yourName} onChange={set('yourName')} placeholder="What should the group call you?" maxLength={40} /></label>
             <div className="grid2">
-              <label>Origin<input required value={f.origin} onChange={set('origin')} placeholder="Delhi" /></label>
-              <label>Destination<input required value={f.destination} onChange={set('destination')} placeholder="Udaipur" /></label>
+              <label>Origin<input required value={f.origin} onChange={set('origin')} placeholder="Leaving from" /></label>
+              <label>Destination<input required value={f.destination} onChange={set('destination')} placeholder="Going to" /></label>
               <label>Start date<input type="date" required value={f.startDate} onChange={set('startDate')} /></label>
               <label>End date<input type="date" required min={f.startDate} value={f.endDate} onChange={set('endDate')} /></label>
             </div>
-            <label>Base currency
-              <select value={f.currency} onChange={set('currency')}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select>
-            </label>
-            <button className="btn primary lg block" disabled={!!busy}>{busy === 'create' ? 'Creating…' : 'Create trip'}</button>
+            <div className="grid2">
+              <label>Base currency
+                <select value={f.currency} onChange={set('currency')}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select>
+              </label>
+              <label>Budget (optional)<input inputMode="numeric" value={f.budget || ''} onChange={(e) => setF({ ...f, budget: e.target.value.replace(/[^\d]/g, '') })} placeholder="e.g. 40000" /></label>
+            </div>
+            <button className="btn primary lg block" disabled={!!busy}>{busy === 'create' ? 'Setting things up…' : 'Create trip & get invite link'}</button>
           </form>
         </section>
 
         <section className="features">
           {[
-            ['🗺️', 'Multi-stop routes', 'Add, reorder and insert stops anywhere, with a travel mode for every leg and a live map.'],
-            ['👥', 'Late joiners handled', 'People are only charged for expenses after they join and before they leave.'],
-            ['⚡', 'Live for everyone', 'Changes sync instantly to every member’s phone.'],
-            ['🤝', 'Fewest payments', 'Debts are simplified so the group settles with the minimum transfers.'],
+            ['🛣️', 'Plans change. So does the route.', 'Squeeze in a detour between two stops, switch the bus to a train, drag things around. Everyone sees it.'],
+            ['🙋', 'Joined on day three?', "You only pay for what happened after you showed up. Leave early and you're off the hook from then on."],
+            ['📱', 'Same trip on every phone', 'Someone logs the dinner bill and it shows up for the rest of the car a few seconds later.'],
+            ['💸', 'Fewer UPI requests', 'All the IOUs get netted out, so the group settles with as few transfers as possible.'],
           ].map(([i, t, d]) => (
             <div key={t} className="feature"><div className="fi">{i}</div><b>{t}</b><p>{d}</p></div>
           ))}
         </section>
-        <footer className="foot">Built for PromptWars × GDG IIT Patna</footer>
+        <footer className="foot">TripSplit · made for road trips, train trips and everything in between</footer>
       </main>
     </div>
   );

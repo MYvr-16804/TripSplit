@@ -2,18 +2,18 @@
 
 **Plan the route together. Split the costs fairly.**
 
-TripSplit is a collaborative, mobile-first web app for group trips. A group plans a multi-stop route with a travel mode for every leg, tracks shared expenses as the trip goes on (including friends who join late or leave early), sees live balances, and gets a fair end-of-trip report with the **minimum number of settlement payments**.
+TripSplit is a mobile-first web app for group trips. The trip screen is a car: everyone who joins takes a seat, and tapping a passenger logs something they paid for. Below the car, the route is drawn like a map from start to destination with every stop and travel mode on the way. Bills only land on the people who were actually on the trip at the time, and at the end the group gets a short list of who pays whom, with as few transfers as possible.
 
 Built solo for **PromptWars × GDG IIT Patna (Hack2Skill)**.
 
-- **Live demo:** _add your deployed URL here_ → click **“Try the demo trip”**
-- **Demo flow:** the demo is the sample scenario from the problem statement (Delhi → Jaipur → Ajmer → Pushkar → Udaipur, Neha joins on Day 4). Every visitor gets their **own copy** and plays Aman (Admin). Open the **Invite** link in a second browser/incognito window and pick “I’m Neha” to see live sync between two users.
+- **Live app:** _add your deployed URL here_
+- **Try it:** create a trip, open the invite link in a second browser (or incognito) and join as someone else. The new person appears in the next free seat of the car.
 
 ## Screenshots
 
-| Home | Trip overview | Route | Add expense | Settle & insights |
+| Trip home (desktop) | Trip home (phone) | Tap a passenger to add | Route editor | Settle up |
 |---|---|---|---|---|
-| ![](docs/screenshots/home.png) | ![](docs/screenshots/overview.png) | ![](docs/screenshots/route.png) | ![](docs/screenshots/add.png) | ![](docs/screenshots/insights.png) |
+| ![](docs/screenshots/car-d.png) | ![](docs/screenshots/car-m.png) | ![](docs/screenshots/pick.png) | ![](docs/screenshots/route.png) | ![](docs/screenshots/insights.png) |
 
 ## Features (core requirements)
 
@@ -65,19 +65,20 @@ All money logic lives in [`server/logic.js`](server/logic.js), is **deterministi
 **Concurrency (no data loss).** Every change is sent as a small *operation* (e.g. `addStop after X`, `moveStop id → index`, `setLegMode(from,to)`, `addExpense`), never as a whole-document overwrite. The server applies each operation to the **latest** copy of the trip inside a Postgres transaction with `SELECT … FOR UPDATE`, so two people editing at the same time both get their changes, and route order stays consistent for everyone.
 
 ## Extra features
+0. **The car**: a 3D, roof-off car where each member has a seat (the organiser drives). It grows a row as people join, shows each person's running balance, and tapping someone opens a pre-filled "X paid for…" form.
+0. **Route board**: map-style drawing of the journey under the car, with a pin for every stop, the travel mode on each leg and the next stop pulsing.
 1. **Real-time sync**: Server-Sent Events push on a long-running server, 4-second polling on Vercel, plus refresh-on-focus.
 2. **Interactive route map** (Leaflet + OpenStreetMap), numbered pins, and a different line style per travel mode. Places are geocoded with OSM Nominatim (no API key); if it fails, the app keeps working.
 3. **Google Maps directions** link for every leg with the chosen travel mode.
 4. **Balances time-travel**: see who owed whom at the end of any day.
 5. **“Mark paid”** settlement tracking with undo; balances update for everyone.
-6. **Trip budget** with progress bar (demo has ₹40,000).
+6. **Trip budget** (optional, set when creating the trip) with a progress bar.
 7. **Activity feed**: who added, edited, moved or deleted what.
 8. **CSV export** of all expenses with each person’s share.
 9. **Copy settlement summary** to paste in a group chat.
 10. **Claim your name**: the admin can add friends who aren’t using the app; they can later open the invite link and tap “I’m Neha” to take over that profile.
 11. **QR code, WhatsApp and native share** for invites.
 12. **Search and filter** expenses by category and person; “your share” on every expense.
-13. **Per-visitor demo trip** so evaluators never overwrite each other.
 14. Mobile-first UI: bottom tab bar, quick-add floating button, bottom-sheet forms, loading skeletons, empty states and friendly error messages.
 
 ## Tech stack

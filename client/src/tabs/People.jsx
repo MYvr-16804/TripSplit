@@ -23,14 +23,14 @@ export default function People({ trip, me, isAdmin, op, openInvite }) {
             </div>
           ))}
         </div>
-        {isAdmin && <button className="btn block" onClick={() => setAdding(true)}>＋ Add someone without the app</button>}
+        {isAdmin && <button className="btn block" onClick={() => setAdding(true)}>＋ Add a friend who isn't on the app</button>}
       </section>
       <section className="card info">
-        <h3>How fair splitting works</h3>
+        <h3>Showing up late, leaving early</h3>
         <ul className="small">
-          <li>People are included by default only in expenses dated <b>after they joined</b> and <b>before they left</b>.</li>
-          <li>The admin can still include someone in an earlier expense (e.g. a hotel they will use).</li>
-          <li>Mark someone as left from a time, and later expenses won't charge them.</li>
+          <li>A new bill only includes the people who were on the trip at that moment.</li>
+          <li>Need to add a latecomer to an older bill, like a hotel they'll use too? The organiser can tick them in.</li>
+          <li>Heading home early? The organiser marks the time and later bills skip you.</li>
         </ul>
       </section>
       {edit && <MemberSheet trip={trip} m={edit} isAdmin={isAdmin} self={edit.id === me.id} op={op} onClose={() => setEdit(null)} />}
