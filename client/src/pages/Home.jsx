@@ -28,10 +28,6 @@ export default function Home() {
   return (
     <div className="home">
       <header className="hero2">
-        <div className="hero2-top">
-          <div className="brand dark"><span className="logo">🧭</span> TripSplit</div>
-          <a className="small" href="#join">Have a code?</a>
-        </div>
         <KidHero />
         <div className="hero2-actions">
           <a className="btn primary lg" href="#create">Start a trip</a>
