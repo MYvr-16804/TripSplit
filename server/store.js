@@ -92,12 +92,18 @@ export function databaseUrl() {
   const env = process.env;
   if (env.DATABASE_URL) return env.DATABASE_URL;
   if (env.POSTGRES_URL) return env.POSTGRES_URL;
-  const key = Object.keys(env).find((k) => /(_DATABASE_URL|_POSTGRES_URL)$/.test(k) && /^postgres/.test(env[k]));
-  return key ? env[key] : null;
+  const isPg = (k) => /^postgres(ql)?:\/\//.test(env[k] || '');
+  const keys = Object.keys(env).filter(isPg);
+  const rank = (k) => (/_DATABASE_URL$|_POSTGRES_URL$/.test(k) ? 0 : /UNPOOLED|NON_POOLING/.test(k) ? 2 : 1);
+  keys.sort((a, b) => rank(a) - rank(b));
+  return keys[0] ? env[keys[0]] : null;
 }
 
 class MissingDb {
-  async init() { throw Object.assign(new Error('No database is connected. In Vercel: Storage → Create Database → Neon, connect it, then redeploy.'), { status: 503 }); }
+  async init() {
+    const hints = Object.keys(process.env).filter((k) => /DATABASE|POSTGRES|PG|NEON/i.test(k));
+    throw Object.assign(new Error(`No database is connected. In Vercel: Storage → Create Database → Neon, connect it to THIS project (all environments), then redeploy. Database-like variables seen: ${hints.join(', ') || 'none'}`), { status: 503 });
+  }
 }
 
 export function createStore() {
