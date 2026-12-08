@@ -246,3 +246,25 @@ input.mini { width: 90px; padding: 6px 8px; text-align: right; }
 .bl-item > div { display: flex; flex-direction: column; } .bl-item small { color: var(--muted); font-size: .72rem; white-space: nowrap; }
 .bl-dot { width: 12px; height: 12px; border-radius: 50%; background: #f59e0b; flex: none; } .bl-dot.start { background: var(--brand); } .bl-dot.end { background: #e11d48; }
 .bl-mode { padding: 0 6px; border-top: 2px dashed #cbd5e1; margin-left: 4px; }
+
+/* ---------- home hero with the kid ---------- */
+.hero2 { background: linear-gradient(180deg, #ccfbf1, #f4f6f8); padding: 14px 14px 28px; }
+.hero2-top { max-width: 900px; margin: 0 auto 8px; display: flex; justify-content: space-between; align-items: center; }
+.hero2-top .brand { margin: 0; } .hero2-top a { font-weight: 700; }
+.kid-hero { display: block; width: 100%; max-width: 900px; margin: 0 auto; border-radius: 24px; box-shadow: 0 16px 40px rgba(15, 118, 110, .18); }
+.hero2-actions { display: flex; gap: 10px; justify-content: center; margin-top: -30px; position: relative; flex-wrap: wrap; }
+.hero2-actions .btn { box-shadow: 0 8px 20px rgba(15, 23, 42, .15); }
+.home-main { margin-top: 0 !important; }
+.kid { animation: walk 0.9s ease-in-out infinite; transform-box: fill-box; }
+@keyframes walk { 50% { translate: 0 -5px; } }
+.kid .leg { transform-box: fill-box; transform-origin: 50% 0; }
+.kid .leg.front { animation: stepA .9s ease-in-out infinite; } .kid .leg.back { animation: stepB .9s ease-in-out infinite; }
+@keyframes stepA { 0%, 100% { rotate: 18deg; } 50% { rotate: -18deg; } }
+@keyframes stepB { 0%, 100% { rotate: -18deg; } 50% { rotate: 18deg; } }
+.kid .board { animation: sway 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes sway { 50% { rotate: -2.5deg; } }
+.kid .eye { animation: blink 4s infinite; transform-box: fill-box; transform-origin: center; } @keyframes blink { 96% { scale: 1 1; } 98% { scale: 1 .1; } }
+.road-dash { animation: dash 1.2s linear infinite; } @keyframes dash { to { stroke-dashoffset: -48; } }
+.clouds g { animation: drift 30s linear infinite alternate; } @keyframes drift { to { translate: 60px 0; } }
+@media (prefers-reduced-motion: reduce) { .kid, .kid *, .road-dash, .clouds g { animation: none !important; } }
+@media (max-width: 600px) { .kid-hero { height: 320px; } }

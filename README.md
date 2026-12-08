@@ -11,9 +11,9 @@ Built solo for **PromptWars × GDG IIT Patna (Hack2Skill)**.
 
 ## Screenshots
 
-| Trip home (desktop) | Trip home (phone) | Tap a passenger to add | Route editor | Settle up |
-|---|---|---|---|---|
-| ![](docs/screenshots/car-d.png) | ![](docs/screenshots/car-m.png) | ![](docs/screenshots/pick.png) | ![](docs/screenshots/route.png) | ![](docs/screenshots/insights.png) |
+| Home | Trip home (desktop) | Trip home (phone) | Tap a passenger to add | Route editor | Settle up |
+|---|---|---|---|---|---|
+| ![](docs/screenshots/home.png) | ![](docs/screenshots/car-d.png) | ![](docs/screenshots/car-m.png) | ![](docs/screenshots/pick.png) | ![](docs/screenshots/route.png) | ![](docs/screenshots/insights.png) |
 
 ## Features (core requirements)
 

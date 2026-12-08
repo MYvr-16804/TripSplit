@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { api, saveSession, sessions, tz } from '../api.js';
 import { CURRENCIES } from '../util.js';
+import KidHero from '../components/KidHero.jsx';
 
 const today = () => new Date().toLocaleDateString('en-CA');
 
@@ -26,19 +27,19 @@ export default function Home() {
 
   return (
     <div className="home">
-      <header className="hero">
-        <div className="brand"><span className="logo">🧭</span> TripSplit</div>
-        <h1>Everyone in the car.<br /><span>Nobody doing maths at the end.</span></h1>
-        <p>Map out the stops, pile your friends in, and log who paid for what along the way. When you're home, you get one short list of who sends money to whom.</p>
-        <div className="hero-actions">
-          <a className="btn primary lg" href="#create">Start a trip</a>
+      <header className="hero2">
+        <div className="hero2-top">
+          <div className="brand dark"><span className="logo">🧭</span> TripSplit</div>
+          <a className="small" href="#join">Have a code?</a>
         </div>
-        <div className="hero-strip">
-          <span>🚩 Start</span><i /><span>🚆 by train</span><i /><span>📍 a stop or three</span><i /><span>🚕 by cab</span><i /><span>🏁 Destination</span>
+        <KidHero />
+        <div className="hero2-actions">
+          <a className="btn primary lg" href="#create">Start a trip</a>
+          <a className="btn lg" href="#join">Join friends</a>
         </div>
       </header>
 
-      <main className="container narrow">
+      <main className="container narrow home-main">
         {err && <div className="alert error">{err}</div>}
 
         {my.length > 0 && (
@@ -54,7 +55,7 @@ export default function Home() {
           </section>
         )}
 
-        <section className="card">
+        <section className="card" id="join">
           <h2>Got a code from a friend?</h2>
           <form className="row" onSubmit={(e) => { e.preventDefault(); if (code.trim()) nav(`/join/${code.trim().toUpperCase()}`); }}>
             <input placeholder="6-letter code, e.g. K7PQ2M" value={code} onChange={(e) => setCode(e.target.value)} maxLength={6} style={{ textTransform: 'uppercase' }} />
